@@ -101,8 +101,8 @@ software and can be found in github.com:
 Installing software packages is highly distro-dependent.  See the
 specific page.
 
-  - [install-rocky.md](install-rocky.md)
-  - [install-ubuntu.md](install-ubuntu.md)
+  - [prep-rocky.md](prep-rocky.md)
+  - [prep-ubuntu.md](prep-ubuntu.md)
 
 ## Make Pseudo User
 

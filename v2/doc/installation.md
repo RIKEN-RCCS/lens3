@@ -82,10 +82,7 @@ and "lenticularis-admin") to "/usr/local/bin".
 cd $TOP/v2/
 make get
 make build
-exit
-
 # sudo -s
-
 install -m 755 -c $TOP/v2/cmd/lenticularis-mux/lenticularis-mux /usr/local/bin/
 install -m 755 -c $TOP/v2/cmd/lenticularis-admin/lenticularis-admin /usr/local/bin/
 ```
@@ -108,13 +105,14 @@ specific page.
 
 Make a pseudo user "lenticularis" for the services.  Most of the
 operation and installation are performed as a user "lenticularis".
+
 Using systemd-sysusers, copy
 "$TOP/v2/unit-file/lenticularis-user.conf" to "/usr/lib/sysusers.d/",
-and run "systemd-sysusers".
-
-Also create the home of "lenticularis" as "/var/lib/lenticularis".
+and run "systemd-sysusers".  Also create the home of "lenticularis" as
+"/var/lib/lenticularis".
 
 ```
+cp $TOP/v2/unit-file/lenticularis-user.conf /usr/lib/sysusers.d/
 systemd-sysusers
 mkdir /var/lib/lenticularis
 chown lenticularis:lenticularis /var/lib/lenticularis

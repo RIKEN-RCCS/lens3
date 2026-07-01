@@ -1,5 +1,8 @@
 # Lenticularis-S3 Installation Procedure
 
+__THE SERVER HOST SHOULD NOT BE OPEN TO USERS__.  Lens3 does not
+protect it from malicious connections inside the server.
+
 ## Outline
 
 This document describes initial setting for Lenticularis-S3 (Lens3).
@@ -13,7 +16,14 @@ The steps are:
   - Start Valkey
   - Start Lens3 service (lenticularis-mux)
 
-__IT IS HIGHLY RECOMMENDED THE SERVER HOST IS NOT OPEN TO USERS__.
+## Software Needed
+
+  - Apache-HTTPD 2.4
+  - Valkey 7 or 8
+  - logrotate 3
+  - Golang
+  - Git
+  - (Mosquitto 2)
 
 ## Summary of System Changes
 
@@ -57,34 +67,13 @@ Files and directories
   - /var/log/lenticularis/
   - /var/log/lenticularis-valkey/
   - /usr/local/bin/
-  - /etc/httpd/
+  - /etc/httpd/ or /etc/apache/
   - /run/lenticularis-valkey/ (temporary)
-
-Software
-
-  - httpd 2.4
-  - Valkey 8
-  - logrotate 3
-  - Golang
-  - Git
-  - Rocky Linux 10
-  - (Mosquitto 2)
-
-We assume Rocky 10.1 at this writing (in Mar 2026).
 
 ## Build and Install Lens3
 
 Note "$TOP" in the following refers to the top directory in the
 downloaded Lens3 package.
-
-Install basic tools, first.  Install "Development-Tools" and "Golang"
-onto the host.  Some tests in Lens3 use Python.
-
-```
-dnf groupinstall "Development Tools"
-dnf install golang
-dnf install rpm-devel
-```
 
 Build and install Lens3.  Copy the binary files ("lenticularis-mux"
 and "lenticularis-admin") to "/usr/local/bin".
@@ -107,40 +96,29 @@ software and can be found in github.com:
 
   - https://github.com/RIKEN-RCCS/s3-baby-server
 
-## Install Prerequisites
+## Prerequisites
 
-Install "Valkey".
+Installing software packages is highly distro-dependent.  See the
+specific page.
 
-```
-dnf install valkey
-```
-
-In earlier releases of Rocky Linux, Valkey may be in EPEL.  Then, add
-EPEL to the repository list.
-
-```
-dnf install epel-release
-dnf repolist
-```
-
-Install Apache-HTTPD with OpenID Connect (optional).
-
-```
-dnf install httpd mod_ssl mod_proxy_html
-dnf install mod_auth_openidc
-```
+  - [install-rocky.md](install-rocky.md)
+  - [install-ubuntu.md](install-ubuntu.md)
 
 ## Make Pseudo User
 
 Make a pseudo user "lenticularis" for the services.  Most of the
-installation is performed by "lenticularis".
-
-When using systemd-sysusers, copy
+operation and installation are performed as a user "lenticularis".
+Using systemd-sysusers, copy
 "$TOP/v2/unit-file/lenticularis-user.conf" to "/usr/lib/sysusers.d/",
 and run "systemd-sysusers".
 
+Also create the home of "lenticularis" as "/var/lib/lenticularis".
+
 ```
 systemd-sysusers
+mkdir /var/lib/lenticularis
+chown lenticularis:lenticularis /var/lib/lenticularis
+chmod 755 /var/lib/lenticularis
 ```
 
 Or, create a user manaully.  Her UID/GID will be selected from the
@@ -148,55 +126,7 @@ lower range below 1000 that won't conflict with real users.  Fix her
 umask appropriately such as by `umask 022`.
 
 ```
-useradd -K UID_MIN=301 -K UID_MAX=499 -K GID_MIN=301 -K GID_MAX=499 -U -d /home/lenticularis lenticularis
-```
-
-## Prepare Log File Directories
-
-Valkey uses Redis's selinux settings.
-
-Create directories for logging, and modify their security attributes.
-Valkey requires "redis_log_t" to write its logs, and logrotate
-requires "var_log_t" or "redis_log_t".  Note "tmp_t"-type won't work
-due to the policy for logrotate.  Enforce the attribute by restorecon
-(or using "chcon -t redis_log_t").
-
-```
-mkdir /var/log/lenticularis
-chown lenticularis:lenticularis /var/log/lenticularis
-chmod 700 /var/log/lenticularis
-ls -dlZ /var/log/lenticularis
-(* Check the context is with var_log_t on /var/log/lenticularis. *)
-
-mkdir /var/log/lenticularis-valkey
-chown lenticularis:lenticularis /var/log/lenticularis-valkey
-chmod 700 /var/log/lenticularis-valkey
-semanage fcontext -a -t redis_log_t "/var/log/lenticularis-valkey(/.*)?"
-semanage fcontext -l | grep lenticularis-valkey
-restorecon -r -v /var/log/lenticularis-valkey
-ls -dlZ /var/log/lenticularis-valkey
-(* Check the context is with redis_log_t on /var/log/lenticularis-valkey. *)
-```
-
-## Enable HTTP Connections
-
-Let SELinux accept connections inside a local host.
-
-```
-semanage port -a -t http_port_t -p tcp 8003
-semanage port -a -t http_port_t -p tcp 8004
-semanage port -a -t redis_port_t -p tcp 6378
-semanage port --list
-setsebool -P httpd_can_network_connect 1
-```
-
-Modify the firewall to accept connections to port=443 and port=80.
-
-```
-firewall-cmd --state
-firewall-cmd --list-all
-firewall-cmd --zone=public --add-port=443/tcp --add-port=80/tcp --permanent
-firewall-cmd --reload
+useradd -K UID_MIN=301 -K UID_MAX=499 -K GID_MIN=301 -K GID_MAX=499 -U -d /var/lib/lenticularis lenticularis
 ```
 
 ## Start Valkey
@@ -205,10 +135,10 @@ Lens3 uses a separate Valkey instance running at port=6378 (not
 well-known port=6379).
 
 Prepare a configuration file as "/etc/lenticularis/valkey.conf".
-Change the owner and edit the fields.  KEEP IT SECURE, because it
-includes a password.  Starting Valkey will fail when the owner of
-/etc/lenticularis/valkey.conf is not "lenticularis".  The
-"requirepass" field needs be changed from the sample file.
+Change the owner and edit the "requirepass" field.  __KEEP IT
+SECURE__, because it includes a password.  Starting Valkey will fail
+when the owner of /etc/lenticularis/valkey.conf is not "lenticularis".
+The "requirepass" field needs be changed from the sample file.
 
 Some of the fields:
 
@@ -234,10 +164,10 @@ systemctl start lenticularis-valkey
 ```
 
 Multiplexer and Registrar connect to Valkey using the information held
-in "/etc/lenticularis/lens3.conf".  KEEP IT SECURE ALL THE TIME.  Copy
-and edit the configuration file.  Set the Valkey's password in it.
+in "/etc/lenticularis/lens3.conf".  Copy and edit the configuration
+file.  Set the Valkey's password in it.  __KEEP IT SECURE ALL THE TIME__.
 Note that Lens3 stores everything in Valkey, including S3 access keys
-which are stored in raw text.
+which are stored in plain text.
 
 ```
 cp $TOP/v2/unit-file/lens3.conf /etc/lenticularis/lens3.conf
@@ -259,7 +189,6 @@ Make the configurations in files to load them in the keyval-db.
 
 ```
 # su - lenticularis
-
 cd ~lenticularis
 cp $TOP/v2/unit-file/mux-default.conf /var/lib/lenticularis/mux.conf
 cp $TOP/v2/unit-file/reg-default.conf /var/lib/lenticularis/reg.conf
@@ -276,9 +205,7 @@ necessary to copy it.
 cp /etc/lenticularis/lens3.conf /var/lib/lenticularis/lens3.conf
 chown lenticularis:lenticularis /var/lib/lenticularis/lens3.conf
 chmod 660 /var/lib/lenticularis/lens3.conf
-
 # su - lenticularis
-
 lenticularis-admin -c ./lens3.conf load-conf /var/lib/lenticularis/mux.conf
 lenticularis-admin -c ./lens3.conf load-conf /var/lib/lenticularis/reg.conf
 lenticularis-admin -c ./lens3.conf show-conf
@@ -292,9 +219,9 @@ cat mux.conf | jq
 cat reg.conf | jq
 ```
 
-We do not start the service, lenticularis-mux, yet.  But, in general,
+We do not start the service, lenticularis-mux, yet.  Note that
 restarting the service is needed after changing the configuration.
-Run `systemctl restart lenticularis-mux`.
+It is by `systemctl restart lenticularis-mux`.
 
 ## Set up sudoers for Multiplexer
 
@@ -334,9 +261,9 @@ Proxy status:
 
 ```
 systemctl status http
-
 Or,
-
+systemctl status apache2
+Or,
 systemctl status nginx
 ```
 

@@ -29,7 +29,7 @@ thread to Lenticularis-Mux.
 Lens3 uses S3 Baby-server as a backend S3 server.  Baby-server is a
 small subset server for AWS-S3 designed to share files stored in usual
 filesystems.  It is available in github.com:
-[https://github.com/RIKEN-RCCS/s3-baby-server]([https://github.com/RIKEN-RCCS/s3-baby-server).
+[https://github.com/RIKEN-RCCS/s3-baby-server](https://github.com/RIKEN-RCCS/s3-baby-server).
 
 ## Installation
 
@@ -48,9 +48,8 @@ stop the services "lenticularis-mux" and "lenticularis-valkey".
 When the RPM binary package is not available, build binaries manually.
 
 Running make in "v2" directory builds binaries "lenticularis-mux" and
-"lenticularis-admin".  See
-[installation-procedure.md](./doc/installation-procedure.md) for more
-details.
+"lenticularis-admin".  See [installation.md](./v2/doc/installation.md)
+for more details.
 
 ```
 cd v2

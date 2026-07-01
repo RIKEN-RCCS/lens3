@@ -3,16 +3,16 @@
 ## Steps to Make a Release RPM
 
 Run the following steps after installing some prerequisites.  An RPM
-file will be created in the usual place "~/rpmbuild/RPMS/x86_64/".
+file will be created in the usual place in "~/rpmbuild/RPMS/x86_64/".
 
   - Build lenticularis-s3 binaries
-  - Copy "s3-baby-server" binary
-  - make cp; make rpm (in this directory)
+  - Copy "s3-baby-server" binary in this directory
+  - make cp; make lint; make rpm
 
-"s3-baby-server" is a small AWS-S3 server, which is a separate
-software and can be found in github.com:
+S3 Baby-server is a small AWS-S3 server, which is a separate software
+and can be found in github.com:
 
-  https://github.com/RIKEN-RCCS/s3-baby-server
+  - https://github.com/RIKEN-RCCS/s3-baby-server
 
 ## Prerequisite
 
@@ -35,9 +35,9 @@ rpmdev-newspec lenticularis-s3
 
 ## What This RPM Does
 
-See "installation-procedure.md" for manual installation.
+See "installation.md" for manual installation.
 
-  - https://github.com/RIKEN-RCCS/lens3/blob/main/v2/doc/installation-procedure.md
+  - https://github.com/RIKEN-RCCS/lens3/blob/main/v2/doc/installation.md
 
 This RPM does what is on the setup procedure.
 
@@ -75,7 +75,7 @@ RPM says it supports "sysusers" -- by putting a file in
 /usr/lib/sysusers.d, RPM will take care of it.  However, it seems not.
 This spec-file runs "systemd-sysusers" in the "%post" section.
 
-https://rpm-software-management.github.io/rpm/manual/users_and_groups.html
+  - https://rpm-software-management.github.io/rpm/manual/users_and_groups.html
 
 Check the user assignment.
 

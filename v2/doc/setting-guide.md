@@ -176,7 +176,6 @@ goes wrong if it were empty.
 lenticularis-admin -c lens3.conf show-mux
 ```
 
-
 ## Notes on an HTTP Proxy
 
 HTTP Proxy seeting is highly site dependent.  Please ask the site
@@ -185,11 +184,12 @@ manager for setting.
 ### Proxy Path Choices
 
 A path, "location" or "proxypass", should be "/" for Multiplexer,
-because a path cannot be specified for the S3 service.  Thus, when
-Multiplexer and Registrar services are co-hosted, the Multiplexer path
-should be "/" and the Registrar path should be something like
-"/lens3.sts/" that is NOT a legitimate bucket name.  We will use
-"lens3.sts" in the following.
+because a path cannot be specified for the S3 service (the first part
+of a path is concidered as a bucket name).  Thus, when Multiplexer and
+Registrar services are co-hosted, the Multiplexer path should be "/"
+and the Registrar path should be something like "/lens3.sts/" that is
+NOT a legitimate bucket name.  We will use "lens3.sts" in this
+documentation.
 
 MinIO's note mentions URL path usage behind a proxy, saying: "The S3 API
 signature calculation algorithm does not support proxy schemes ... on
@@ -210,97 +210,7 @@ configuration.
 Note {"X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Server"} are
 automatically set by Apache-HTTPD.
 
-## Set up a Proxy by Apache-HTTPD
-
-### Common Setup
-
-Set up a configuration file with the needed authentication, and
-(re)start the service.
-
-Prepare a configuration file in "/etc/httpd/conf.d/".  Sample files
-can be found in $TOP/v2/proxy-apache/.  Copy one as
-"/etc/httpd/conf.d/lenticularis-proxy.conf" and edit it.  Note running
-"restorecon" sets the "system_u"-user on the file (or, you may run
-"chcon -u system_u" on the file).
-
-```
-cp $TOP/v2/proxy-apache/lenticularis-proxy-basic.conf /etc/httpd/conf.d/lenticularis-proxy.conf
-chown root:root /etc/httpd/conf.d/lenticularis-proxy.conf
-chmod 640 /etc/httpd/conf.d/lenticularis-proxy.conf
-vi /etc/httpd/conf.d/lenticularis-proxy.conf
-restorecon -v /etc/httpd/conf.d/lenticularis-proxy.conf
-ls -lZ /etc/httpd/conf.d/lenticularis-proxy.conf
-(* Check the context is with system_u on it. *)
-```
-
-A note for proxy setting: A trailing slash in
-ProxyPass/ProxyPassReverse lines is necessary (in both the pattern
-part and the URL part as noted in Apache-HTTPD documents).  It
-instructs the proxy to forward directory accesses to Registrar.  As a
-consequence, accesses by "https://lens3.exmaple.com/lens3.sts"
-(without a slash) will fail.
-
-```
-ProxyPass /lens3.sts/ http://localhost:8004/
-ProxyPassReverse /lens3.sts/ http://localhost:8004/
-```
-
-### Choice: OIDC Authentication
-
-For OIDC (OpenID Connect) authentication, there is a good tutorial for
-setting Apache-HTTPD with Keyclock -- "3. Configure OnDemand to authenticate
-with Keycloak".  See below.
-
-[https://osc.github.io/ood-documentation/.../install_mod_auth_openidc.html](https://osc.github.io/ood-documentation/latest/authentication/tutorial-oidc-keycloak-rhel7/install_mod_auth_openidc.html)
-
-OIDC logging messages are generated in "ssl_error_log".  Verbosity can
-be increased by setting "LogLevel" to "debug" in the "<Location
-/lens3.sts>" section.  The "LoadModule" line in the sample file
-"lenticularis-proxy-oidc.conf" may be redundant, and it generates a
-warning message.
-
-### Choice: Basic Authentication
-
-Prepare passwords for basic authentication.
-
-```
-mkdir /etc/httpd/passwd
-chown apache:apache /etc/httpd/passwd
-chmod 770 /etc/httpd/passwd
-touch /etc/httpd/passwd/passwords
-chown apache:apache /etc/httpd/passwd/passwords
-chmod 660 /etc/httpd/passwd/passwords
-htpasswd -b /etc/httpd/passwd/passwords user pass
-......
-```
-
-### Start or Restart httpd
-
-Start Apache-HTTPD.
-
-```
-systemctl enable httpd
-systemctl start httpd
-```
-
-### Other Settings for Apache-HTTPD (Tips)
-
-To add a cert for Apache-HTTPD, copy the cert and edit the configuration
-file.  Change the lines of cert and key in
-"/etc/httpd/conf.d/ssl.conf".
-
-```
-cp lens3.crt /etc/pki/tls/certs/lens3.crt
-cp lens3.key /etc/pki/tls/private/lens3.key
-chown root:root /etc/pki/tls/private/lens3.key
-chmod 600 /etc/pki/tls/private/lens3.key
-vi /etc/httpd/conf.d/ssl.conf
-
-+SSLCertificateFile /etc/pki/tls/certs/lens3.crt
-+SSLCertificateKeyFile /etc/pki/tls/private/lens3.key
-```
-
-## A Note about NGINX
+### A Note about NGINX
 
 NGINX has a parameter on the limit "client_max_body_size"
 (default=1MB).  The default value is too small.  The size "10M" seems
@@ -326,7 +236,6 @@ parameters:
 [https://nginx.org/en/docs/http/ngx_http_core_module.html](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size)
 See also for the AWS S3 CLI parameters:
 [https://docs.aws.amazon.com/cli/latest/topic/s3-config.html](https://docs.aws.amazon.com/cli/latest/topic/s3-config.html).
-
 
 ## Access Test
 

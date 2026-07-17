@@ -50,7 +50,7 @@ The S3-endpoint URL can be found in the menu at the top-left corner.
 - Pools, buckets, and access keys will be expired in 180 days after
   its creation (it is site configurable).
 - A user will be expired in 180 days, too, from the last access to
-  Registrar.  However, an expiration of a pool will come first.
+  Registrar.
 
 ### Simple UI
 
@@ -67,16 +67,34 @@ with the signature algorithm v4, and it is specified as "s3v4".
 
 ```
 $ cat ~/.aws/config
+
 [default]
 s3 =
     signature_version = s3v4
-
-$ cat ~/.aws/credentials
-[default]
+    addressing_style = path
+ec2_metadata_disabled = true
+endpoint_url = https://lens3.example.com
 aws_access_key_id = WoRKvRhrdaMNSlkZcJCB
 aws_secret_access_key = DzZv57R8wBIuVZdtAkE1uK1HoebLPMzKM6obA4IDqOhaLIBf
 
+$ aws s3 ls s3://somebucket1/
+```
+
+An endpoint is can be omitted in the configuration and be specified by
+a command line.
+
+```
 $ aws --endpoint-url=http://lens3.example.com/ s3 ls s3://somebucket1/
+```
+
+Credentials can be stored in a separate file.
+
+```
+$ cat ~/.aws/credentials
+
+[default]
+aws_access_key_id = WoRKvRhrdaMNSlkZcJCB
+aws_secret_access_key = DzZv57R8wBIuVZdtAkE1uK1HoebLPMzKM6obA4IDqOhaLIBf
 ```
 
 ### Diagnosing Access Errors
@@ -181,21 +199,22 @@ Especially, they can't include "." (dot) and "_" (underscore).  Lens3
 rejects names with all numerals.  Lens3 also rejects names "aws",
 "amazon", "minio" and the names that begin with "goog" and "g00g".
 
-### No Control on File and Bucket Properties
+### No Properties on Objects and Buckets
 
-Lens3 does not provide control on properties of files and buckets.
-Buckets can only have a public access policy.
+Lens3 just stores objects and buckets in a usual filesystem.  They are
+created as files and directories with a default umask.
 
 ### Residue Files
 
-Running S3-Baby-server may create a file "."+object+"@meta" for each
-object.  It holds metadata for an object such as a checksum and
-attached tags.
+A backend server, S3-Baby-server, will create a file
+"."+object+"@meta" for each object.  It holds object's metadata such
+as a checksum and attached tags.
 
-### No Access Logs
+### Access Logs
 
-Lens3 does not provide access logs to users.  Administrators might
-provide access logs to users by request by filtering server logs.
+A backend server, S3-Baby-server, may optionally record access logs in
+the directory ".s3bbs/log" when it exists in the pool directory.  The
+log file is ".s3bbs/log/access-log".
 
 ### Error Responses are in json
 

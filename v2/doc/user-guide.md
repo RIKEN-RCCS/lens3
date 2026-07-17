@@ -176,21 +176,18 @@ contrast, additions of buckets and secrets are rejected.
 ### No Bucket Operations
 
 Lens3 assumes buckets are only managed by Registrar.  It rejects some
-bucket operations.  Specifically, creation and listing requests will
-fail because they won't be forwarded to a backend.  In contrast, it
-would accept bucket deletion.  The S3 delete bucket operation will be
-forwarded to a backend, and it will succeed.
+bucket operations.  Specifically, S3 operations of creating and
+listing buckets will fail because they won't be forwarded to the
+backend.
 
-### No Bucket Deletion
+On the other hand, a user can delete a bucket via an S3 delete bucket
+operation.  However, the deleted status is not reflected in Lens3
+Registrar.  As a consequence, it will re-create a bucket at the next
+start of a backend, because Lens3 tries to make bucket existence in
+sync between Registrar and a backend.
 
-Lens3 Registrar never deletes buckets in the backend.  Lens3 just
-removes them from the namespace.
-
-On the other hand, a user can delete a bucket via the S3 delete bucket
-operation.  However, the deleted status is not reflected in Lens3.
-That causes the bucket will be re-created with empty contents at the
-next start of a backend.  Note that Lens3 tries to make the existence
-of buckets in sync with a backend, at starting a backend.
+Lens3 Registrar never deletes the contents of a bucket in the backend.
+Registrar just removes a bucket from the namespace.
 
 ### Bucket Naming Restrictions
 
@@ -248,7 +245,7 @@ Lens3.
 
 ## Changes from v2.1.1 to v2.2.1
 
-- The backend is changed to S3-Baby-server.  The version of Minio got
+- The backend is changed to S3-Baby-server.  The version of MinIO got
   not to work with recent AWS-CLI.  (It is probably due to handling of
   chunked streams).  Note that Lens3 is only tested with
   S3-Baby-server from version 2.2.
